@@ -138,6 +138,7 @@ const App = (() => {
     renderCountRow();
     renderModeRow();
     renderDailyCard();
+    if (typeof DailyWriting !== "undefined") DailyWriting.renderCard();
   }
 
   el("btn-start-round").addEventListener("click", async () => {

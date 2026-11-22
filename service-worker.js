@@ -1,4 +1,4 @@
-const CACHE_NAME = "english-trainer-v5";
+const CACHE_NAME = "english-trainer-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -12,6 +12,8 @@ const APP_SHELL = [
   "./js/stats.js",
   "./js/review.js",
   "./js/data/cards.js",
+  "./js/data/daily-writing-prompts.js",
+  "./js/daily-writing.js",
   "./js/speech.js",
   "./js/ielts/ielts-data.js",
   "./js/ielts/ielts-data-productive.js",

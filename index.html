@@ -52,6 +52,8 @@
         <div class="daily-card-sub" id="daily-sub">Lade Tagesrunde …</div>
         <button class="btn-secondary" id="btn-start-daily">Tagesrunde starten</button>
       </div>
+
+      <div class="dw-card" id="daily-writing-card"></div>
     </main>
 
     <nav class="tabbar">
@@ -206,6 +208,42 @@
       <button class="tab-btn active" data-tab="manage">⚙️<span>Verwalten</span></button>
       <button class="tab-btn" data-tab="test-home">🎯<span>TEST</span></button>
     </nav>
+  </section>
+
+  <!-- ===== DAILY WRITING (Mini-Schreibaufgabe) ===== -->
+  <section class="screen hidden" id="screen-daily-writing" data-screen="daily-writing">
+    <header class="quiz-header">
+      <button class="icon-btn" id="btn-dw-back" aria-label="Zurück">←</button>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-text" id="dw-title">Schreibaufgabe des Tages</div>
+      </div>
+      <div class="quiz-score" id="dw-streak">🔥 0</div>
+    </header>
+    <main class="screen-body">
+      <div id="dw-work">
+        <div class="level-row" id="dw-level-row"></div>
+        <h2 class="test-passage-title" id="dw-topic" style="margin-top:14px">Thema</h2>
+        <div class="test-passage-text" id="dw-prompt"></div>
+        <div class="dw-words" id="dw-words"></div>
+        <textarea class="writing-input small" id="dw-input" placeholder="Schreibe hier deine englischen Sätze …" spellcheck="false" autocapitalize="sentences" autocomplete="off"></textarea>
+        <div class="writing-count" id="dw-count">0 Sätze</div>
+      </div>
+      <div id="dw-review" class="hidden">
+        <h2 class="section-title">Dein Text</h2>
+        <div class="test-passage-text" id="dw-yourtext"></div>
+        <h2 class="section-title">Auto-Check</h2>
+        <p class="hint-text" id="dw-score"></p>
+        <div id="dw-checks"></div>
+        <h2 class="section-title">Zum Vergleich</h2>
+        <button class="btn-secondary" id="btn-dw-toggle-example">Beispieltext anzeigen</button>
+        <div class="test-passage-text hidden" id="dw-example"></div>
+        <p class="hint-text">Prüfe selbst noch: Stimmen die Zeitformen? Passen die Artikel (a/the)? Verstehst du jeden Satz?</p>
+        <button class="btn-secondary" id="btn-dw-edit">✏️ Text überarbeiten</button>
+      </div>
+    </main>
+    <footer class="quiz-footer">
+      <button class="btn-primary" id="btn-dw-submit">Prüfen</button>
+    </footer>
   </section>
 
   <!-- ===== TEST HOME (IELTS-Vorbereitung) ===== -->
@@ -382,7 +420,9 @@
 <script src="js/quiz.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/review.js"></script>
+<script src="js/data/daily-writing-prompts.js"></script>
 <script src="js/speech.js"></script>
+<script src="js/daily-writing.js"></script>
 <script src="js/ielts/ielts-data.js"></script>
 <script src="js/ielts/ielts-data-productive.js"></script>
 <script src="js/ielts/ielts-engine.js"></script>

@@ -18,6 +18,7 @@ ohne Server, ohne Login, ohne Benutzerkonto.
   auf 5 Niveaustufen, geschätztem Band-Score, Stärken/Schwächen-Analyse, Kurztest und
   "Full IELTS Test" über alle vier Bereiche (Writing/Speaking per Selbsteinschätzung)
 - **✍️ Tipp-Übung**: Vokabeln nicht anklicken, sondern die englische Übersetzung selbst eintippen
+- **✍️ Schreibaufgabe des Tages**: täglich ein Mini-Text (3–5 Sätze) mit Hilfswörtern, Auto-Check und Streak
 - Funktioniert vollständig offline
 
 ## App auf dem Smartphone installieren

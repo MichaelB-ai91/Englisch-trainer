@@ -136,3 +136,17 @@ Rechtschreibung bleibt streng. Statistik, schwierige Wörter und Tagesrunde funk
 **Beim Testen behoben:** 8 Musterantworten lagen knapp unter ihrer eigenen Mindestwortzahl; Task-1/2-Muster
 bestanden ihren eigenen Auto-Check nicht (Absätze, Schlussformulierung) – angepasst und alle 20 per Skript
 geprüft; bei gleichauf liegenden Kriterien wird keine willkürliche „Schwäche“ mehr genannt.
+
+## Erweiterung — Tägliche Mini-Schreibaufgabe
+**Neue Dateien:** `js/daily-writing.js`, `js/data/daily-writing-prompts.js`
+**Geändert:** `index.html` (Karte auf der Startseite + Screen), `js/app.js`, `css/style.css`, `service-worker.js` (Cache v6)
+
+Auf der Startseite gibt es unter der Tagesrunde die Karte „✍️ Schreibaufgabe des Tages“ mit Streak
+(Tage in Folge). Jeden Tag wechselt das Thema (per Datum aus 3 × 10 Themen). Drei Stufen: Leicht
+(3 Sätze), Mittel (4 Sätze), Schwer (5 Sätze), jeweils mit Aufgabe, deutschem Hinweis, 3 Hilfswörtern
+und Satzanfang-Tipp. Nach „Prüfen“ gibt es einen Auto-Check (Satzanzahl, Großbuchstabe am Anfang,
+Satzzeichen am Ende, Hilfswörter, Satzlänge, Verbindungswörter – nur Zähl-Heuristik), einen
+Beispieltext und die Möglichkeit, den Text zu überarbeiten. Gespeichert wird im Store `settings`
+(`dailyWritingLog`, `dailyWritingLevel`) – dadurch war keine DB-Migration nötig.
+Beim Testen wurde festgestellt, dass einige Beispieltexte ihre eigenen Checks nicht erfüllten
+(zu wenige Sätze/Verbindungswörter); sie wurden angepasst und alle 30 per Skript geprüft.

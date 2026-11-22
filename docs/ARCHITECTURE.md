@@ -27,6 +27,8 @@ Englisch-Trainer/
     stats.js               Auswertung: Rundenergebnis, Tagesstatistik, Kategorie-Fortschritt
     review.js              Gewichtung "schwierige Wörter" (einfaches Wiederholungssystem)
     data/cards.js           Rohdaten der 1.000 Start-Lernkarten
+    daily-writing.js        Tägliche Mini-Schreibaufgabe (Thema nach Datum, Auto-Check, Streak)
+    data/daily-writing-prompts.js  Themen der Mini-Schreibaufgabe (3 Stufen × 10)
     speech.js               Wrapper um die Web Speech API (Sprachausgabe für IELTS-Listening)
     ielts/
       ielts-data.js           Reading-Passagen & Listening-Skripte, 5 Niveaustufen

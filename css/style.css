@@ -612,3 +612,12 @@ html, body {
 .recording-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; }
 .recording-label { font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; }
 .recording-row audio { width: 100%; }
+
+/* ---------- Tägliche Mini-Schreibaufgabe ---------- */
+.dw-card { margin-top: 14px; padding: 16px; border-radius: var(--radius-lg); background: var(--surface); border: 2px solid var(--border); }
+.dw-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.dw-card-title { font-weight: 800; font-size: 1.05rem; }
+.dw-card-sub { font-size: 0.88rem; color: var(--text-muted); margin-top: 4px; }
+.dw-streak { font-weight: 800; background: #fff1e6; color: #c2410c; padding: 6px 12px; border-radius: 999px; font-size: 0.9rem; white-space: nowrap; }
+.dw-words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.dw-word { background: var(--primary-light); color: var(--primary-dark); padding: 7px 12px; border-radius: 999px; font-size: 0.85rem; }
