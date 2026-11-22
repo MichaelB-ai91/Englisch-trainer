@@ -31,7 +31,11 @@ Englisch-Trainer/
     ielts/
       ielts-data.js           Reading-Passagen & Listening-Skripte, 5 Niveaustufen
       ielts-engine.js         Auswertung, Timer, Band-Score-Näherung, Stärken/Schwächen
-      ielts-app.js            Screen-Steuerung für den TEST-Bereich
+      ielts-data-productive.js Writing-Aufgaben, Speaking-Sets, Bewertungskriterien, Lerntipps
+      ielts-selfassess.js     Selbsteinschätzung (Band-Chips je Kriterium) für Writing & Speaking
+      ielts-writing.js        Writing-Test (Timer, Wortzähler, Auto-Check, Musterantwort)
+      ielts-speaking.js       Speaking-Test (Prüfer-Stimme, Aufnahme, Wiedergabe)
+      ielts-app.js            Screen-Steuerung/Queue für den TEST-Bereich
   icons/                  App-Icons (generiert mit generate_icons.py)
   docs/                   Diese Dokumentation
 ```
@@ -142,11 +146,19 @@ Eigener Namensraum, unabhängig vom Vokabelsystem, aber lose damit verbunden:
   auf und schlägt bei Bedarf passende Vokabel-Kategorien vor — reine Lesezugriffe, das
   Vokabelsystem selbst bleibt unverändert.
 
-**Wichtiger Hinweis:** Writing und Speaking sind als Platzhalter-Karten ("Bald verfügbar")
-in der UI sichtbar, aber noch nicht funktional (Phase 2). Geplant: Freitext-Editor bzw.
-Audioaufnahme über `MediaRecorder`/`getUserMedia`, Bewertung per Selbsteinschätzung anhand
-offizieller IELTS-Kriterienkarten statt automatischer KI-Bewertung (bewusste Entscheidung,
-um ohne Server/API-Key auszukommen).
+**Writing & Speaking (Phase 2, umgesetzt):** `ielts-app.js` arbeitet eine Queue aus
+`{skill, item}`-Einträgen ab. Reading/Listening werden automatisch bewertet, Writing
+(`IeltsWriting.start`) und Speaking (`IeltsSpeaking.start`) rufen nach der Selbsteinschätzung
+`onDone(result)` auf; ihr Ergebnis hat dieselbe Form (`band`, `percent`, `byType`) plus
+`selfAssessed: true` und `criteria`. Bewertung ist bewusst eine Selbsteinschätzung anhand der
+IELTS-Kriterien (kein Server / keine KI-API). Der Auto-Check beim Writing
+(`IeltsEngine.analyzeWriting`) ist eine reine Zähl-Heuristik. Aufnahmen beim Speaking liegen nur im
+Arbeitsspeicher (Blob-URLs) und werden nach der Übung freigegeben.
+
+## Tipp-Modus (Vokabeln)
+`Quiz.buildTypingRound()` erzeugt Fragen mit `questionType: "typing"` (Vorgabe Deutsch, Lösung =
+`card.en`); `Quiz.checkTyped()` vergleicht normalisiert. `app.js` wählt per `state.practiceMode` zwischen
+Multiple Choice und Tippen; `applyAnswer()` ist für beide Modi gemeinsam (Statistik + Feedback).
 
 ## Neue Kategorien / Lernkarten hinzufügen (für Entwickler)
 
@@ -164,7 +176,6 @@ Umbauten in die bestehende Struktur:
 
 - 🔊 Vokabel-Aussprache im Lernbildschirm (Modul `speech.js` existiert bereits, wird bisher
   nur im TEST-Bereich für Listening genutzt — Anbindung an den Vokabel-Lernbildschirm fehlt noch)
-- ✍️ IELTS Writing (Task 1 & 2) und 🎤 Speaking (Part 1–3) — Phase 2 des TEST-Bereichs
 - 🎤 Eigene Aussprache aufnehmen / Sprachprüfung
 - ⭐ Favoriten, 📚 eigene Lernlisten
 - 🧠 Vollständiges Spaced-Repetition-System (SM-2) — `review.js` kapselt die Gewichtung bereits

@@ -104,3 +104,35 @@ mit „Bald verfügbar" bereits sichtbar):
 - Empfehlungstext zeigte fälschlich eine „Schwäche" an, wenn alle Fragetypen bei 100% lagen
   (kleinster Wert bei einem Unentschieden). Fix: Empfehlung nur bei Erfolgsquote < 100%.
 - `.level-chip` unterschritt mit 38px knapp die 44px-Touch-Ziel-Vorgabe — behoben.
+
+## Erweiterung — TEST Phase 2: Writing & Speaking + Tipp-Modus für Vokabeln
+**Neue Dateien:** `js/ielts/ielts-data-productive.js`, `js/ielts/ielts-selfassess.js`,
+`js/ielts/ielts-writing.js`, `js/ielts/ielts-speaking.js`
+**Geändert:** `js/ielts/ielts-app.js` (komplett überarbeitet), `js/ielts/ielts-engine.js`,
+`js/quiz.js`, `js/app.js`, `index.html`, `css/style.css`, `service-worker.js` (Cache v5)
+
+**IELTS Writing** (20 Aufgaben: je Niveau 2× Task 1 mit Datentabelle, 2× Task 2 mit Essay-Frage):
+Timer, Wortzähler, Auto-Check (Wortzahl, Absätze, Verbindungswörter, Satzlänge, Wortvielfalt,
+Zahlen bzw. Schlussformulierung – reine Zähl-Heuristik, keine echte Bewertung), Musterantwort und
+Selbsteinschätzung nach den vier Kriterien (Band 3–9 mit Kurzbeschreibung). Writing-Band =
+(Task 1 + 2 × Task 2) / 3, auf 0,5 gerundet (Task 2 zählt wie im echten Test doppelt).
+
+**IELTS Speaking** (10 Sets: je Niveau 2×): Part 1 (4 Fragen), Part 2 (Cue Card, 1 Min. Notizen,
+bis 2 Min. Sprechen), Part 3 (3–4 Fragen). Die Fragen liest die Sprachausgabe als „Prüferin“ vor,
+das Mikrofon nimmt über `MediaRecorder` auf, Wiedergabe direkt in der App. Aufnahmen bleiben nur im
+Arbeitsspeicher und werden weder gespeichert noch hochgeladen. Ohne Mikrofon/Berechtigung läuft die
+Übung weiter (laut sprechen, danach Selbsteinschätzung). Beispielantwort für Part 2 inklusive.
+
+**Full IELTS Test** läuft jetzt in der offiziellen Reihenfolge Listening → Reading → Writing (Task 1+2)
+→ Speaking; zusätzlich gibt es einen **Kurztest** (Listening + Reading). Ergebnis: Band je Bereich,
+Gesamt-Band, Stärken/Schwächen (Fragetypen und Kriterien), Empfehlungen inkl. Lerntipp zum
+schwächsten Kriterium. Gespeichert werden u. a. `selfAssessed` und die Writing-Texte.
+
+**Tipp-Modus (Schreiben) für Vokabeln:** Auf der Startseite neue Auswahl „Übungsart“ (Multiple Choice /
+Tippen). Im Tipp-Modus erscheint die deutsche Vorgabe, die englische Übersetzung wird eingetippt.
+Groß-/Kleinschreibung, Satzzeichen, Apostroph-Varianten und ein führendes „to“ werden ignoriert, die
+Rechtschreibung bleibt streng. Statistik, schwierige Wörter und Tagesrunde funktionieren wie bisher.
+
+**Beim Testen behoben:** 8 Musterantworten lagen knapp unter ihrer eigenen Mindestwortzahl; Task-1/2-Muster
+bestanden ihren eigenen Auto-Check nicht (Absätze, Schlussformulierung) – angepasst und alle 20 per Skript
+geprüft; bei gleichauf liegenden Kriterien wird keine willkürliche „Schwäche“ mehr genannt.

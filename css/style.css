@@ -540,3 +540,75 @@ html, body {
   cursor: pointer;
 }
 .speed-chip.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+
+/* ---------- Tipp-Modus (Vokabeln) ---------- */
+.typing-block { display: flex; flex-direction: column; gap: 4px; }
+.typing-input {
+  width: 100%; padding: 16px; min-height: 58px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border);
+  font-size: 1.1rem; font-weight: 600;
+  background: var(--surface); color: var(--text);
+}
+.typing-input:focus { outline: none; border-color: var(--primary); }
+.typing-input.correct { border-color: var(--success); background: var(--success-bg); }
+.typing-input.wrong { border-color: var(--danger); background: var(--danger-bg); }
+
+/* ---------- IELTS Writing ---------- */
+.table-wrap { overflow-x: auto; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; }
+.data-caption { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.data-table th, .data-table td { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.data-table th:first-child, .data-table td:first-child { text-align: left; font-weight: 700; }
+.data-table th { color: var(--text-muted); font-size: 0.78rem; }
+.data-table tbody tr:last-child td { border-bottom: none; }
+
+.writing-input {
+  width: 100%; min-height: 260px; resize: vertical;
+  padding: 14px; font-size: 1rem; line-height: 1.5;
+  border-radius: var(--radius-md); border: 2px solid var(--border);
+  background: var(--surface); color: var(--text); font-family: inherit;
+}
+.writing-input.small { min-height: 110px; }
+.writing-input:focus { outline: none; border-color: var(--primary); }
+.writing-count { margin: 6px 0 14px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-align: right; }
+.writing-count.ok { color: var(--success); }
+
+.check-item { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; }
+.check-icon { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0; }
+.check-item.ok .check-icon { background: var(--success-bg); color: var(--success); }
+.check-item.warn .check-icon { background: #fef3c7; color: #92400e; }
+.check-detail { color: var(--text-muted); font-size: 0.82rem; margin-top: 2px; }
+
+/* ---------- Selbsteinschätzung ---------- */
+.criteria-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px; }
+.criteria-title { font-weight: 800; }
+.criteria-hint { font-size: 0.8rem; color: var(--text-muted); margin: 4px 0 10px; line-height: 1.35; }
+.band-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.band-chip {
+  flex: 1 1 0; min-width: 40px; min-height: 44px;
+  border-radius: var(--radius-sm); border: 2px solid var(--border);
+  background: var(--surface); font-weight: 800; font-size: 0.95rem; color: var(--text); cursor: pointer;
+}
+.band-chip.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+.criteria-desc { margin-top: 10px; font-size: 0.85rem; line-height: 1.4; color: var(--text); min-height: 1.2em; }
+
+/* ---------- IELTS Speaking ---------- */
+.speaking-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 12px; }
+.speaking-q { font-size: 1.3rem; font-weight: 800; line-height: 1.35; }
+.cue-title { font-size: 0.75rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+.cue-say { margin-top: 12px; font-weight: 700; font-size: 0.9rem; }
+.cue-list { margin: 6px 0 0 18px; padding: 0; font-size: 0.95rem; line-height: 1.5; }
+.speaking-timer { font-size: 0.85rem; color: var(--text-muted); min-width: 70px; }
+.speaking-rec-status { font-weight: 700; margin: 16px 0 4px; }
+.record-btn {
+  width: 100%; min-height: 60px; margin-top: 10px;
+  border-radius: var(--radius-md); border: 2px solid var(--danger);
+  background: var(--surface); color: var(--danger);
+  font-size: 1.05rem; font-weight: 800; cursor: pointer;
+}
+.record-btn.recording { background: var(--danger); color: #fff; }
+.speaking-audio { width: 100%; margin-top: 14px; }
+.recording-row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; margin-bottom: 8px; }
+.recording-label { font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; }
+.recording-row audio { width: 100%; }

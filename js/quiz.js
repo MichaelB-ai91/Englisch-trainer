@@ -122,5 +122,41 @@ const Quiz = (() => {
     });
   }
 
-  return { shuffle, pickRandom, pickDistractors, pickQuestionType, buildQuestion, buildRound, createPositionBalancer };
+  /* ---------- Tipp-Modus (Schreiben): deutsche Vorgabe -> englische Übersetzung eintippen ---------- */
+  function buildTypingRound(pool, count, weightFn) {
+    const chosenCards =
+      typeof weightFn === "function" ? weightFn(pool, count) : pickRandom(pool, Math.min(count, pool.length));
+    return chosenCards.map((card) => ({
+      cardId: card.id,
+      category: card.category,
+      questionType: "typing",
+      categoryTag: "Deutsch → Englisch (tippen)",
+      prompt: card.type === "sentence" ? card.de : `Wie heißt „${card.de}“ auf Englisch?`,
+      correctText: card.en,
+      options: [],
+      correctIndex: -1,
+    }));
+  }
+
+  /* Vergleichsform: Groß-/Kleinschreibung, Satzzeichen, Apostroph-Varianten, doppelte Leerzeichen und
+     ein führendes "to " bei Verben werden ignoriert — Rechtschreibung selbst bleibt streng. */
+  function normalizeTyped(s) {
+    return String(s || "")
+      .toLowerCase()
+      .replace(/[’‘`´]/g, "'")
+      .replace(/[.,!?;:"„“”]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function checkTyped(input, expected) {
+    const a = normalizeTyped(input);
+    const b = normalizeTyped(expected);
+    if (!a) return false;
+    if (a === b) return true;
+    const strip = (t) => t.replace(/^to /, "");
+    return strip(a) === strip(b);
+  }
+
+  return { shuffle, pickRandom, pickDistractors, pickQuestionType, buildQuestion, buildRound, createPositionBalancer, buildTypingRound, normalizeTyped, checkTyped };
 })();

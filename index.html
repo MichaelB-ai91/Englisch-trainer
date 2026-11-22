@@ -39,6 +39,12 @@
       </div>
       <input type="number" id="count-custom-input" class="custom-input hidden" min="1" max="500" placeholder="Anzahl eingeben" />
 
+      <h2 class="section-title">Übungsart</h2>
+      <div class="count-row" id="mode-row">
+        <button class="count-chip selected" data-mode="mc">🔘 Multiple Choice</button>
+        <button class="count-chip" data-mode="typing">✍️ Tippen (Schreiben)</button>
+      </div>
+
       <button class="btn-primary btn-start" id="btn-start-round">▶ Lernen starten</button>
 
       <div class="daily-card" id="daily-card">
@@ -77,6 +83,11 @@
         <button class="answer-btn" data-idx="1"><span class="answer-letter">B</span><span class="answer-text"></span></button>
         <button class="answer-btn" data-idx="2"><span class="answer-letter">C</span><span class="answer-text"></span></button>
         <button class="answer-btn" data-idx="3"><span class="answer-letter">D</span><span class="answer-text"></span></button>
+      </div>
+
+      <div class="typing-block hidden" id="quiz-typing">
+        <input type="text" id="typing-input" class="typing-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Englische Übersetzung eintippen …" />
+        <button class="btn-primary" id="btn-typing-check">Prüfen</button>
       </div>
 
       <div class="feedback hidden" id="quiz-feedback">
@@ -211,7 +222,8 @@
       <h2 class="section-title">Kompetenzen</h2>
       <div class="skill-grid" id="test-skill-grid"></div>
 
-      <button class="btn-primary" id="btn-start-full-test">▶ Full IELTS Test starten</button>
+      <button class="btn-primary" id="btn-start-full-test">▶ Full IELTS Test (alle 4 Bereiche)</button>
+      <button class="btn-secondary" id="btn-start-short-test">Kurztest: Listening + Reading</button>
 
       <h2 class="section-title">Deine Ergebnisse</h2>
       <div id="test-results-summary"></div>
@@ -256,6 +268,90 @@
     </footer>
   </section>
 
+  <!-- ===== TEST WRITING ===== -->
+  <section class="screen hidden" id="screen-test-writing" data-screen="test-writing">
+    <header class="quiz-header">
+      <button class="icon-btn" id="btn-writing-exit" aria-label="Abbrechen">✕</button>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-text" id="writing-title">Writing</div>
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="writing-timer-fill"></div></div>
+      </div>
+      <div class="quiz-score" id="writing-timer-text">20:00</div>
+    </header>
+    <main class="screen-body">
+      <div id="writing-work">
+        <h2 class="test-passage-title" id="writing-task-title">Titel</h2>
+        <p class="hint-text" id="writing-min-hint"></p>
+        <div class="test-passage-text" id="writing-prompt"></div>
+        <div class="table-wrap hidden" id="writing-data"></div>
+        <textarea class="writing-input" id="writing-input" placeholder="Schreibe hier deinen englischen Text … (Zeilenumbruch = neuer Absatz)" spellcheck="false" autocapitalize="sentences" autocomplete="off"></textarea>
+        <div class="writing-count" id="writing-count">0 Wörter</div>
+      </div>
+      <div id="writing-review" class="hidden">
+        <h2 class="section-title">Dein Text</h2>
+        <div class="test-passage-text" id="writing-yourtext"></div>
+        <h2 class="section-title">Auto-Check (nur Orientierung)</h2>
+        <p class="hint-text">Einfache Zähl-Checks – keine echte Bewertung von Grammatik oder Inhalt.</p>
+        <div id="writing-autocheck"></div>
+        <h2 class="section-title">Musterantwort</h2>
+        <button class="btn-secondary" id="btn-writing-toggle-model">Musterantwort anzeigen</button>
+        <div class="test-passage-text hidden" id="writing-model"></div>
+        <h2 class="section-title">Deine Selbsteinschätzung</h2>
+        <p class="hint-text">Bewerte deinen Text ehrlich anhand der vier IELTS-Kriterien und vergleiche mit der Musterantwort.</p>
+        <div id="writing-criteria"></div>
+      </div>
+    </main>
+    <footer class="quiz-footer">
+      <button class="btn-primary" id="btn-writing-submit">Abgeben</button>
+    </footer>
+  </section>
+
+  <!-- ===== TEST SPEAKING ===== -->
+  <section class="screen hidden" id="screen-test-speaking" data-screen="test-speaking">
+    <header class="quiz-header">
+      <button class="icon-btn" id="btn-speaking-exit" aria-label="Abbrechen">✕</button>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-text" id="speaking-title">Speaking</div>
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="speaking-progress-fill"></div></div>
+      </div>
+      <div class="quiz-score speaking-timer" id="speaking-timer-text"></div>
+    </header>
+    <main class="screen-body">
+      <div id="speaking-steps">
+        <div class="quiz-category-tag" id="speaking-part-label">Part 1</div>
+        <div class="speaking-card" id="speaking-card"></div>
+        <button class="btn-secondary" id="btn-speaking-ask">🔊 Prüferin anhören</button>
+
+        <div class="hidden" id="speaking-prep">
+          <p class="hint-text">Mache dir Notizen (hilft beim Sprechen). Nach einer Minute geht es automatisch weiter.</p>
+          <textarea class="writing-input small" id="speaking-notes" placeholder="Notizen …" spellcheck="false"></textarea>
+        </div>
+
+        <div id="speaking-record">
+          <div class="speaking-rec-status" id="speaking-rec-status">Bereit.</div>
+          <div class="hint-text" id="speaking-hint-time"></div>
+          <button class="record-btn" id="btn-speaking-record">⏺ Aufnahme starten</button>
+          <audio id="speaking-audio" controls class="speaking-audio hidden"></audio>
+          <p class="hint-text hidden" id="speaking-mic-hint"></p>
+        </div>
+      </div>
+
+      <div id="speaking-review" class="hidden">
+        <h2 class="section-title">Deine Aufnahmen</h2>
+        <div id="speaking-recordings"></div>
+        <h2 class="section-title">Beispielantwort</h2>
+        <button class="btn-secondary" id="btn-speaking-toggle-sample">Beispielantwort Part 2 anzeigen</button>
+        <div class="test-passage-text hidden" id="speaking-sample"></div>
+        <h2 class="section-title">Deine Selbsteinschätzung</h2>
+        <p class="hint-text">Höre deine Aufnahmen an und bewerte dich ehrlich nach den vier IELTS-Kriterien.</p>
+        <div id="speaking-criteria"></div>
+      </div>
+    </main>
+    <footer class="quiz-footer">
+      <button class="btn-primary" id="btn-speaking-next">Weiter →</button>
+    </footer>
+  </section>
+
   <!-- ===== TEST RESULT ===== -->
   <section class="screen hidden" id="screen-test-result" data-screen="test-result">
     <main class="screen-body result-body">
@@ -288,7 +384,11 @@
 <script src="js/review.js"></script>
 <script src="js/speech.js"></script>
 <script src="js/ielts/ielts-data.js"></script>
+<script src="js/ielts/ielts-data-productive.js"></script>
 <script src="js/ielts/ielts-engine.js"></script>
+<script src="js/ielts/ielts-selfassess.js"></script>
+<script src="js/ielts/ielts-writing.js"></script>
+<script src="js/ielts/ielts-speaking.js"></script>
 <script src="js/ielts/ielts-app.js"></script>
 <script src="js/app.js"></script>
 </body>

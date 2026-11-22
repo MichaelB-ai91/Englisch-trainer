@@ -1,7 +1,11 @@
 /* ielts-app.js — Screen-Steuerung für den TEST-Bereich (IELTS-Vorbereitung).
    Folgt demselben Muster wie app.js: State-Objekt, render*-Funktionen, Event-Wiring.
-   Nutzt App.switchScreen() aus app.js für die eigentliche Screen-Umschaltung sowie
-   Review.getDifficultCards() aus review.js, um Vokabel-Empfehlungen einzubinden. */
+   Nutzt App.switchScreen() aus app.js für die Screen-Umschaltung sowie
+   Review.getDifficultCards() aus review.js, um Vokabel-Empfehlungen einzubinden.
+
+   Ablauf: Eine "Queue" aus Einträgen {skill, item} wird nacheinander abgearbeitet
+   (Reading/Listening = automatisch bewertet; Writing/Speaking = Selbsteinschätzung in
+   ielts-writing.js / ielts-speaking.js). Am Ende gibt es ein gemeinsames Ergebnis. */
 
 const IeltsApp = (() => {
   const el = (id) => document.getElementById(id);
@@ -13,11 +17,13 @@ const IeltsApp = (() => {
   };
 
   const SKILLS = [
-    { id: "reading", emoji: "📖", name: "Reading", desc: "Lesetexte mit Multiple Choice, True/False/Not Given u.v.m.", available: true },
-    { id: "listening", emoji: "🎧", name: "Listening", desc: "Skript anhören und Verständnisfragen beantworten.", available: true },
-    { id: "writing", emoji: "✍️", name: "Writing", desc: "Task 1 & 2 mit Selbsteinschätzung.", available: false },
-    { id: "speaking", emoji: "🎤", name: "Speaking", desc: "Part 1–3 mit Aufnahme & Selbsteinschätzung.", available: false },
+    { id: "listening", emoji: "🎧", name: "Listening", desc: "Skript anhören und Verständnisfragen beantworten." },
+    { id: "reading", emoji: "📖", name: "Reading", desc: "Lesetexte mit Multiple Choice, True/False/Not Given u.v.m." },
+    { id: "writing", emoji: "✍️", name: "Writing", desc: "Task 1 & 2 mit Musterantwort und Selbsteinschätzung." },
+    { id: "speaking", emoji: "🎤", name: "Speaking", desc: "Part 1–3 mit Aufnahme und Selbsteinschätzung." },
   ];
+
+  const SELF_ASSESSED = ["writing", "speaking"];
 
   function levelLabel(id) {
     const lv = IELTS_LEVELS.find((l) => l.id === id);
@@ -25,11 +31,18 @@ const IeltsApp = (() => {
   }
 
   function skillEmoji(skill) {
-    return skill === "reading" ? "📖" : skill === "listening" ? "🎧" : "🎯";
+    const found = SKILLS.find((s) => s.id === skill);
+    return found ? found.emoji : "🎯";
   }
 
   function skillLabel(skill) {
-    return skill === "reading" ? "Reading" : skill === "listening" ? "Listening" : "Full Test";
+    const found = SKILLS.find((s) => s.id === skill);
+    if (found) return found.name;
+    return skill === "short" ? "Kurztest" : "Full Test";
+  }
+
+  function roundHalf(x) {
+    return Math.round(x * 2) / 2;
   }
 
   /* ---------------- Home ---------------- */
@@ -53,16 +66,13 @@ const IeltsApp = (() => {
     grid.innerHTML = "";
     SKILLS.forEach((skill) => {
       const card = document.createElement("button");
-      card.className = "skill-card" + (skill.available ? "" : " disabled");
+      card.className = "skill-card";
       card.innerHTML = `
-        ${skill.available ? "" : '<span class="badge soon">Bald verfügbar</span>'}
         <span class="emoji">${skill.emoji}</span>
         <span class="name">${skill.name}</span>
         <span class="desc">${skill.desc}</span>
       `;
-      if (skill.available) {
-        card.addEventListener("click", () => startPractice(skill.id, state.level));
-      }
+      card.addEventListener("click", () => startPractice(skill.id, state.level));
       grid.appendChild(card);
     });
   }
@@ -96,44 +106,103 @@ const IeltsApp = (() => {
   }
 
   el("btn-start-full-test").addEventListener("click", () => startFullTest(state.level));
+  el("btn-start-short-test").addEventListener("click", () => startShortTest(state.level));
 
-  /* ---------------- Practice (Reading / Listening) ---------------- */
-  function pickItem(skill, level) {
-    const bank = skill === "reading" ? IELTS_READING : IELTS_LISTENING;
-    const candidates = bank.filter((it) => it.level === level);
-    return candidates[Math.floor(Math.random() * candidates.length)] || bank[0];
+  /* ---------------- Queue / Ablauf ---------------- */
+  function randomOf(list) {
+    return list[Math.floor(Math.random() * list.length)];
   }
 
-  function beginQueue(queue, level, completedResults) {
+  function pickItem(skill, level, task) {
+    const banks = { reading: IELTS_READING, listening: IELTS_LISTENING, writing: IELTS_WRITING, speaking: IELTS_SPEAKING };
+    const bank = banks[skill];
+    let candidates = bank.filter((it) => it.level === level && (task == null || it.task === task));
+    if (!candidates.length) candidates = bank.filter((it) => task == null || it.task === task);
+    return randomOf(candidates);
+  }
+
+  function queueFor(skill, level) {
+    if (skill === "writing") {
+      return [
+        { skill: "writing", item: pickItem("writing", level, 1) },
+        { skill: "writing", item: pickItem("writing", level, 2) },
+      ];
+    }
+    return [{ skill, item: pickItem(skill, level) }];
+  }
+
+  function startPractice(skill, level) {
+    beginQueue(queueFor(skill, level), level, [], skill);
+  }
+
+  /* Reihenfolge wie beim echten Test: Listening → Reading → Writing → Speaking */
+  function startFullTest(level) {
+    const queue = [
+      ...queueFor("listening", level),
+      ...queueFor("reading", level),
+      ...queueFor("writing", level),
+      ...queueFor("speaking", level),
+    ];
+    beginQueue(queue, level, [], "full");
+  }
+
+  function startShortTest(level) {
+    const queue = [...queueFor("listening", level), ...queueFor("reading", level)];
+    beginQueue(queue, level, [], "short");
+  }
+
+  function exitToHome() {
+    stopTimerAndSpeech();
+    state.session = null;
+    App.switchScreen("test-home");
+  }
+
+  function beginQueue(queue, level, completedResults, mode) {
     const [current, ...rest] = queue;
     state.session = {
       skill: current.skill,
       level,
       item: current.item,
-      userAnswers: new Array(current.item.questions.length).fill(undefined),
+      userAnswers: current.item.questions ? new Array(current.item.questions.length).fill(undefined) : [],
       startTime: Date.now(),
-      mode: queue.length > 1 || completedResults.length > 0 ? "full" : current.skill,
+      mode,
       remainingQueue: rest,
       completedResults,
       timer: null,
     };
-    App.switchScreen("test-practice");
-    renderPracticeScreen();
-    startTimer();
+
+    if (current.skill === "writing") {
+      IeltsWriting.start({ item: current.item, onDone: finishEntry, onExit: exitToHome });
+    } else if (current.skill === "speaking") {
+      IeltsSpeaking.start({ item: current.item, getRate: () => state.speechRate, onDone: finishEntry, onExit: exitToHome });
+    } else {
+      App.switchScreen("test-practice");
+      renderPracticeScreen();
+      startTimer();
+    }
   }
 
-  function startPractice(skill, level) {
-    beginQueue([{ skill, item: pickItem(skill, level) }], level, []);
-  }
-
-  function startFullTest(level) {
-    const queue = [
-      { skill: "reading", item: pickItem("reading", level) },
-      { skill: "listening", item: pickItem("listening", level) },
+  /* Ein Eintrag der Queue ist fertig -> nächsten starten oder Ergebnis zeigen */
+  async function finishEntry(result, durationMs) {
+    const s = state.session;
+    if (!s) return;
+    const completed = [
+      ...s.completedResults,
+      { skill: s.skill, item: s.item, result, durationMs: durationMs != null ? durationMs : Date.now() - s.startTime },
     ];
-    beginQueue(queue, level, []);
+
+    if (s.remainingQueue.length > 0) {
+      beginQueue(s.remainingQueue, s.level, completed, s.mode);
+      return;
+    }
+
+    const groups = summarizeSkills(completed);
+    const overallBand = IeltsEngine.overallBand(groups.map((g) => g.band));
+    await saveAttempt(s.mode, s.level, completed, groups, overallBand);
+    await renderResultScreen(completed, groups, s.mode, s.level, overallBand);
   }
 
+  /* ---------------- Practice (Reading / Listening) ---------------- */
   function startTimer() {
     const s = state.session;
     const fill = el("test-timer-fill");
@@ -279,44 +348,80 @@ const IeltsApp = (() => {
   }
 
   el("btn-test-exit").addEventListener("click", () => {
-    if (confirm("Übung wirklich abbrechen?")) {
-      stopTimerAndSpeech();
-      state.session = null;
-      App.switchScreen("test-home");
-    }
+    if (confirm("Übung wirklich abbrechen?")) exitToHome();
   });
 
   el("btn-test-submit").addEventListener("click", () => submitPractice());
 
-  async function submitPractice() {
+  function submitPractice() {
     const s = state.session;
     if (!s) return;
     stopTimerAndSpeech();
-
     const result = IeltsEngine.scoreAttempt(s.item.questions, s.userAnswers);
-    const completed = [...s.completedResults, { skill: s.skill, item: s.item, result, durationMs: Date.now() - s.startTime }];
-
-    if (s.remainingQueue.length > 0) {
-      beginQueue(s.remainingQueue, s.level, completed);
-      return;
-    }
-
-    const attempt = await saveAttempt(s.mode, s.level, completed);
-    await renderResultScreen(completed, s.mode, s.level, attempt.overallBand);
+    finishEntry(result, Date.now() - s.startTime);
   }
 
-  /* ---------------- Result ---------------- */
-  async function saveAttempt(mode, level, completed) {
-    const bands = completed.map((c) => c.result.band);
-    const overallBand = IeltsEngine.overallBand(bands);
-    const skillScores = {};
+  /* ---------------- Auswertung ---------------- */
+  /* Fasst die Queue-Einträge je Bereich zusammen (Writing hat 2 Tasks; Task 2 zählt doppelt) */
+  function summarizeSkills(completed) {
+    const order = ["listening", "reading", "writing", "speaking"];
+    const bySkill = {};
     completed.forEach((c) => {
-      skillScores[c.skill] = c.result.band;
+      (bySkill[c.skill] = bySkill[c.skill] || []).push(c);
+    });
+    return order
+      .filter((skill) => bySkill[skill])
+      .map((skill) => {
+        const entries = bySkill[skill];
+        let band;
+        if (skill === "writing" && entries.length > 1) {
+          const t1 = entries.find((e) => e.item.task === 1);
+          const t2 = entries.find((e) => e.item.task === 2);
+          band = t1 && t2 ? roundHalf((t1.result.band + 2 * t2.result.band) / 3) : entries[0].result.band;
+        } else {
+          band = entries[0].result.band;
+        }
+        return { skill, entries, band, selfAssessed: SELF_ASSESSED.includes(skill) };
+      });
+  }
+
+  function combineByType(completed) {
+    const combined = {};
+    completed.forEach((c) => {
+      Object.entries(c.result.byType || {}).forEach(([type, v]) => {
+        combined[type] = combined[type] || { correct: 0, total: 0 };
+        combined[type].correct += v.correct;
+        combined[type].total += v.total;
+      });
+    });
+    return combined;
+  }
+
+  /* Durchschnitt je Kriterium über alle selbst eingeschätzten Einträge (z. B. Writing Task 1 + 2) */
+  function criteriaAverages(completed) {
+    const map = {};
+    completed.forEach((c) => {
+      (c.result.criteria || []).forEach((cr) => {
+        const key = `${c.skill}.${cr.id}`;
+        map[key] = map[key] || { key, skill: c.skill, label: cr.label, sum: 0, n: 0 };
+        map[key].sum += cr.band;
+        map[key].n += 1;
+      });
+    });
+    const list = Object.values(map).map((m) => ({ ...m, avg: m.sum / m.n }));
+    list.sort((a, b) => b.avg - a.avg);
+    return { list, strongest: list[0] || null, weakest: list.length ? list[list.length - 1] : null };
+  }
+
+  async function saveAttempt(mode, level, completed, groups, overallBand) {
+    const skillScores = {};
+    groups.forEach((g) => {
+      skillScores[g.skill] = g.band;
     });
     const durationMs = completed.reduce((sum, c) => sum + (c.durationMs || 0), 0);
 
-    const combinedByType = combineByType(completed);
-    const analysis = IeltsEngine.analyzeByType(combinedByType);
+    const typeAnalysis = IeltsEngine.analyzeByType(combineByType(completed));
+    const crit = criteriaAverages(completed);
 
     const attempt = {
       id: `ielts-${Date.now()}`,
@@ -324,25 +429,17 @@ const IeltsApp = (() => {
       mode,
       level,
       skillScores,
+      selfAssessed: groups.filter((g) => g.selfAssessed).map((g) => g.skill),
       overallBand,
-      strengths: analysis.strongest ? analysis.strongest.label : null,
-      weaknesses: analysis.weakest ? analysis.weakest.label : null,
+      strengths: typeAnalysis.strongest ? typeAnalysis.strongest.label : crit.strongest ? `${skillLabel(crit.strongest.skill)}: ${crit.strongest.label}` : null,
+      weaknesses: typeAnalysis.weakest ? typeAnalysis.weakest.label : crit.weakest ? `${skillLabel(crit.weakest.skill)}: ${crit.weakest.label}` : null,
+      writing: completed
+        .filter((c) => c.skill === "writing")
+        .map((c) => ({ task: c.item.task, wordCount: c.result.writing.wordCount, text: c.result.writing.text })),
       durationMs,
     };
     await DB.put("ieltsAttempts", attempt);
     return attempt;
-  }
-
-  function combineByType(completed) {
-    const combined = {};
-    completed.forEach((c) => {
-      Object.entries(c.result.byType).forEach(([type, v]) => {
-        combined[type] = combined[type] || { correct: 0, total: 0 };
-        combined[type].correct += v.correct;
-        combined[type].total += v.total;
-      });
-    });
-    return combined;
   }
 
   function suggestNextLevel(level, avgBand) {
@@ -356,23 +453,38 @@ const IeltsApp = (() => {
     return null;
   }
 
-  async function renderRecommendations(completed, analysis, level, overallBand) {
+  async function renderRecommendations(groups, typeAnalysis, crit, level, overallBand) {
     const items = [];
 
-    if (analysis.weakest && analysis.weakest.total > 0 && analysis.weakest.rate < 1) {
+    if (typeAnalysis.weakest && typeAnalysis.weakest.total > 0 && typeAnalysis.weakest.rate < 1) {
       items.push(
-        `Übe gezielt mehr Aufgaben vom Typ „${analysis.weakest.label}" – hier war deine Erfolgsquote mit ${Math.round(analysis.weakest.rate * 100)}% am niedrigsten.`
+        `Übe gezielt mehr Aufgaben vom Typ „${typeAnalysis.weakest.label}" – hier war deine Erfolgsquote mit ${Math.round(typeAnalysis.weakest.rate * 100)}% am niedrigsten.`
       );
     }
 
-    if (completed.length > 1) {
-      const sorted = completed.slice().sort((a, b) => a.result.band - b.result.band);
+    if (crit.weakest && crit.weakest.avg < 8 && crit.weakest.avg !== crit.strongest.avg) {
+      const tip = IELTS_TIPS[crit.weakest.key];
+      items.push(
+        `Dein schwächstes Kriterium (Selbsteinschätzung) ist ${skillLabel(crit.weakest.skill)} – ${crit.weakest.label} (Ø Band ${crit.weakest.avg.toFixed(1)}).${tip ? " " + tip : ""}`
+      );
+    }
+
+    if (groups.length > 1) {
+      const sorted = groups.slice().sort((a, b) => a.band - b.band);
       const weakest = sorted[0];
       const strongest = sorted[sorted.length - 1];
-      if (weakest.skill !== strongest.skill && weakest.result.band !== strongest.result.band) {
+      if (weakest.band !== strongest.band) {
         items.push(
-          `Dein ${skillLabel(weakest.skill)}-Ergebnis (Band ${weakest.result.band.toFixed(1)}) war schwächer als dein ${skillLabel(strongest.skill)}-Ergebnis (Band ${strongest.result.band.toFixed(1)}) – hier lohnt sich gezieltes Üben.`
+          `Dein ${skillLabel(weakest.skill)}-Ergebnis (Band ${weakest.band.toFixed(1)}) war schwächer als dein ${skillLabel(strongest.skill)}-Ergebnis (Band ${strongest.band.toFixed(1)}) – hier lohnt sich gezieltes Üben.`
         );
+      }
+    }
+
+    if (groups.some((g) => g.skill === "writing")) {
+      const w = groups.find((g) => g.skill === "writing");
+      const short = w.entries.filter((e) => e.result.writing && e.result.writing.wordCount < e.item.minWords);
+      if (short.length) {
+        items.push("Du hast das Wort-Minimum bei mindestens einer Writing-Aufgabe nicht erreicht – im echten Test führt das zu Punktabzug. Übe, deinen Text im Zeitlimit auf die Mindestlänge zu bringen.");
       }
     }
 
@@ -383,48 +495,69 @@ const IeltsApp = (() => {
       const cards = await DB.getAll("cards");
       const difficult = Review.getDifficultCards(cards, { minAttempts: 3 });
       if (difficult.length > 0) {
-        const groups = Review.groupByCategory(difficult);
-        const catId = Object.keys(groups)[0];
+        const catGroups = Review.groupByCategory(difficult);
+        const catId = Object.keys(catGroups)[0];
         const categories = await Categories.all();
         const catInfo = categories.find((c) => c.id === catId);
         const catLabel = catInfo ? `${catInfo.emoji} ${catInfo.name}` : catId;
         items.push(
-          `Du hast auch bei Vokabeln der Kategorie „${catLabel}" Nachholbedarf. Ein Blick in „🧠 Schwierig" könnte dein Reading/Listening zusätzlich verbessern.`
+          `Du hast auch bei Vokabeln der Kategorie „${catLabel}" Nachholbedarf. Ein Blick in „🧠 Schwierig" – oder die neue Tipp-Übung auf der Startseite – könnte dein Ergebnis zusätzlich verbessern.`
         );
       }
     } catch (err) {
       /* Vokabel-Empfehlung ist optional — Testergebnis funktioniert auch ohne */
     }
 
-    const container = el("test-recommendations");
-    container.innerHTML =
+    el("test-recommendations").innerHTML =
       items.map((text) => `<div class="recommendation-item">💡 ${text}</div>`).join("") ||
       `<div class="empty-state">Weiter so! Aktuell keine besonderen Schwächen erkennbar.</div>`;
   }
 
-  async function renderResultScreen(completed, mode, level, overallBand) {
+  function breakdownRow(g) {
+    let right;
+    let sub = "";
+    if (g.selfAssessed) {
+      right = `Band ${g.band.toFixed(1)} · Selbsteinschätzung`;
+      if (g.skill === "writing") {
+        sub = g.entries.map((e) => `Task ${e.item.task}: Band ${e.result.band.toFixed(1)} (${e.result.writing.wordCount} Wörter)`).join(" · ");
+      } else {
+        sub = g.entries[0].result.criteria.map((c) => `${c.label.replace("Grammatical Range and Accuracy", "Grammar")}: ${c.band}`).join(" · ");
+      }
+    } else {
+      const r = g.entries[0].result;
+      right = `Band ${g.band.toFixed(1)} · ${r.correct}/${r.total} richtig`;
+    }
+    return `
+      <div class="progress-item">
+        <div class="progress-item-top"><span>${skillEmoji(g.skill)} ${skillLabel(g.skill)}</span><span>${right}</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${(g.band / 9) * 100}%"></div></div>
+        ${sub ? `<div class="check-detail" style="margin-top:6px">${sub}</div>` : ""}
+      </div>`;
+  }
+
+  async function renderResultScreen(completed, groups, mode, level, overallBand) {
     el("test-overall-band").textContent = overallBand != null ? overallBand.toFixed(1) : "–";
     el("test-result-emoji").textContent = overallBand >= 7 ? "🎉" : overallBand >= 5.5 ? "👍" : "💪";
-    el("test-result-title").textContent = mode === "full" ? "Full IELTS Test — Ergebnis" : `${skillLabel(completed[0].skill)} — Ergebnis`;
+    el("test-result-title").textContent =
+      mode === "full" ? "Full IELTS Test — Ergebnis" : mode === "short" ? "Kurztest — Ergebnis" : `${skillLabel(mode)} — Ergebnis`;
 
-    el("test-skill-breakdown").innerHTML = completed
-      .map(
-        (c) => `
-      <div class="progress-item">
-        <div class="progress-item-top"><span>${skillEmoji(c.skill)} ${skillLabel(c.skill)}</span><span>Band ${c.result.band.toFixed(1)} · ${c.result.correct}/${c.result.total} richtig</span></div>
-        <div class="progress-track"><div class="progress-fill" style="width:${c.result.percent}%"></div></div>
-      </div>`
-      )
-      .join("");
+    el("test-skill-breakdown").innerHTML = groups.map(breakdownRow).join("");
 
-    const combinedByType = combineByType(completed);
-    const analysis = IeltsEngine.analyzeByType(combinedByType);
-    el("test-strengths-weaknesses").innerHTML = `
-      <div class="sw-block"><div class="sw-label">Stärke</div><div class="sw-value">${analysis.strongest ? `${analysis.strongest.label} (${Math.round(analysis.strongest.rate * 100)}%)` : "–"}</div></div>
-      <div class="sw-block"><div class="sw-label">Schwäche</div><div class="sw-value">${analysis.weakest ? `${analysis.weakest.label} (${Math.round(analysis.weakest.rate * 100)}%)` : "–"}</div></div>
-    `;
+    const typeAnalysis = IeltsEngine.analyzeByType(combineByType(completed));
+    const crit = criteriaAverages(completed);
 
-    await renderRecommendations(completed, analysis, level, overallBand);
+    const blocks = [];
+    if (typeAnalysis.strongest) {
+      blocks.push(`<div class="sw-block"><div class="sw-label">Stärkster Fragetyp (Reading/Listening)</div><div class="sw-value">${typeAnalysis.strongest.label} (${Math.round(typeAnalysis.strongest.rate * 100)}%)</div></div>`);
+      blocks.push(`<div class="sw-block"><div class="sw-label">Schwächster Fragetyp (Reading/Listening)</div><div class="sw-value">${typeAnalysis.weakest.label} (${Math.round(typeAnalysis.weakest.rate * 100)}%)</div></div>`);
+    }
+    if (crit.strongest && crit.strongest.avg !== crit.weakest.avg) {
+      blocks.push(`<div class="sw-block"><div class="sw-label">Stärkstes Kriterium (Selbsteinschätzung)</div><div class="sw-value">${skillLabel(crit.strongest.skill)} – ${crit.strongest.label} (Ø ${crit.strongest.avg.toFixed(1)})</div></div>`);
+      blocks.push(`<div class="sw-block"><div class="sw-label">Schwächstes Kriterium (Selbsteinschätzung)</div><div class="sw-value">${skillLabel(crit.weakest.skill)} – ${crit.weakest.label} (Ø ${crit.weakest.avg.toFixed(1)})</div></div>`);
+    }
+    el("test-strengths-weaknesses").innerHTML = blocks.join("") || `<div class="empty-state">–</div>`;
+
+    await renderRecommendations(groups, typeAnalysis, crit, level, overallBand);
 
     state.session = null;
     App.switchScreen("test-result");

@@ -6,6 +6,7 @@ const App = (() => {
     allCategories: [],
     selectedCategories: new Set(["__all__"]),
     questionCount: 20,
+    practiceMode: "mc", // "mc" = Multiple Choice, "typing" = Tippen (Schreiben)
     session: null, // { questions, index, answers, startTime, source }
   };
 
@@ -135,6 +136,7 @@ const App = (() => {
     el("home-date").textContent = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
     renderCategoryGrid();
     renderCountRow();
+    renderModeRow();
     renderDailyCard();
   }
 
@@ -145,7 +147,8 @@ const App = (() => {
     if (pool.length === 0) return;
     await DB.put("settings", { key: "lastCategories", value: catIds });
     await DB.put("settings", { key: "lastCount", value: state.questionCount });
-    const questions = Quiz.buildRound(pool, state.questionCount, (p, n) => Review.pickWeighted(p, n));
+    await DB.put("settings", { key: "practiceMode", value: state.practiceMode });
+    const questions = buildRoundForMode(pool, state.questionCount);
     startSession(questions, "custom");
   });
 
@@ -156,7 +159,7 @@ const App = (() => {
     const catIds = (lastCatSetting && lastCatSetting.value) || state.allCategories.map((c) => c.id);
     const count = (lastCountSetting && lastCountSetting.value) || 20;
     const pool = state.allCards.filter((c) => catIds.includes(c.category));
-    const questions = Quiz.buildRound(pool, count, (p, n) => Review.pickWeighted(p, n));
+    const questions = buildRoundForMode(pool, count);
     await DB.put("dailyRounds", {
       date: key,
       categoryIds: catIds,
@@ -173,6 +176,28 @@ const App = (() => {
   function categoryLabel(catId) {
     const cat = state.allCategories.find((c) => c.id === catId);
     return cat ? `${cat.emoji} ${cat.name}` : catId;
+  }
+
+  function buildRoundForMode(pool, count) {
+    const weightFn = (p, n) => Review.pickWeighted(p, n);
+    return state.practiceMode === "typing"
+      ? Quiz.buildTypingRound(pool, count, weightFn)
+      : Quiz.buildRound(pool, count, weightFn);
+  }
+
+  function renderModeRow() {
+    document.querySelectorAll("#mode-row .count-chip").forEach((chip) => {
+      chip.classList.toggle("selected", chip.dataset.mode === state.practiceMode);
+    });
+  }
+
+  function wireModeRow() {
+    document.querySelectorAll("#mode-row .count-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        state.practiceMode = chip.dataset.mode;
+        renderModeRow();
+      });
+    });
   }
 
   function startSession(questions, source) {
@@ -202,10 +227,46 @@ const App = (() => {
     el("quiz-feedback").classList.add("hidden");
     el("feedback-correct-answer").classList.add("hidden");
     el("btn-quiz-next").classList.add("hidden");
+
+    // Tipp-Modus: Antwort-Buttons aus, Eingabefeld an
+    const typing = q.questionType === "typing";
+    el("quiz-answers").classList.toggle("hidden", typing);
+    el("quiz-typing").classList.toggle("hidden", !typing);
+    if (typing) {
+      const input = el("typing-input");
+      input.value = "";
+      input.disabled = false;
+      input.className = "typing-input";
+      el("btn-typing-check").classList.remove("hidden");
+      setTimeout(() => input.focus(), 50);
+    }
   }
 
   document.querySelectorAll("#quiz-answers .answer-btn").forEach((btn) => {
     btn.addEventListener("click", () => handleAnswer(Number(btn.dataset.idx)));
+  });
+
+  function handleTypingCheck() {
+    const s = state.session;
+    if (!s || s.answered) return;
+    const q = s.questions[s.index];
+    if (q.questionType !== "typing") return;
+    const input = el("typing-input");
+    if (!input.value.trim()) return;
+    s.answered = true;
+    const correct = Quiz.checkTyped(input.value, q.correctText);
+    input.disabled = true;
+    input.classList.add(correct ? "correct" : "wrong");
+    el("btn-typing-check").classList.add("hidden");
+    applyAnswer(correct, q);
+  }
+
+  el("btn-typing-check").addEventListener("click", handleTypingCheck);
+  el("typing-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleTypingCheck();
+    }
   });
 
   function handleAnswer(idx) {
@@ -215,12 +276,6 @@ const App = (() => {
 
     const q = s.questions[s.index];
     const correct = idx === q.correctIndex;
-    const card = state.allCards.find((c) => c.id === q.cardId);
-
-    Review.recordAnswer(card, correct);
-    DB.put("cards", card);
-
-    s.answers.push({ card, correct });
 
     const buttons = document.querySelectorAll("#quiz-answers .answer-btn");
     buttons.forEach((btn, i) => {
@@ -229,6 +284,19 @@ const App = (() => {
       else if (i === idx) btn.classList.add("wrong");
       else btn.classList.add("dim");
     });
+
+    applyAnswer(correct, q);
+  }
+
+  /* Gemeinsame Auswertung für Multiple Choice und Tippen: Statistik speichern + Feedback zeigen */
+  function applyAnswer(correct, q) {
+    const s = state.session;
+    const card = state.allCards.find((c) => c.id === q.cardId);
+
+    Review.recordAnswer(card, correct);
+    DB.put("cards", card);
+
+    s.answers.push({ card, correct });
 
     const feedback = el("quiz-feedback");
     const feedbackText = el("feedback-text");
@@ -361,7 +429,10 @@ const App = (() => {
   el("btn-learn-difficult").addEventListener("click", () => {
     if (difficultCardsCache.length === 0) return;
     const forceCards = () => difficultCardsCache;
-    const questions = Quiz.buildRound(state.allCards, difficultCardsCache.length, forceCards);
+    const questions =
+      state.practiceMode === "typing"
+        ? Quiz.buildTypingRound(state.allCards, difficultCardsCache.length, forceCards)
+        : Quiz.buildRound(state.allCards, difficultCardsCache.length, forceCards);
     startSession(questions, "review");
   });
 
@@ -445,6 +516,9 @@ const App = (() => {
     await Seed.run();
     await reloadData();
     wireCountRow();
+    wireModeRow();
+    const savedMode = await DB.get("settings", "practiceMode");
+    if (savedMode && (savedMode.value === "mc" || savedMode.value === "typing")) state.practiceMode = savedMode.value;
     switchScreen("home");
     el("loading-overlay").classList.add("hidden");
 

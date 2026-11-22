@@ -108,6 +108,67 @@ const IeltsEngine = (() => {
     return `${min}:${String(sec).padStart(2, "0")}`;
   }
 
+  /* ---------- Writing: einfache Heuristik-Checks (nur Orientierung, KEINE echte Bewertung) ---------- */
+  const CONNECTORS = [
+    "however", "moreover", "furthermore", "in addition", "therefore", "consequently", "as a result",
+    "for example", "for instance", "on the other hand", "in contrast", "by contrast", "in conclusion",
+    "to sum up", "overall", "firstly", "secondly", "finally", "although", "whereas", "nevertheless",
+    "besides", "in particular", "such as", "because", "so that", "in my opinion", "in my view",
+    "while", "compared with", "respectively", "taken together", "in general", "in total",
+  ];
+
+  function countWords(text) {
+    const m = String(text || "").trim().match(/[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9'’-]*/g);
+    return m ? m.length : 0;
+  }
+
+  function analyzeWriting(text, task, minWords) {
+    const clean = String(text || "");
+    const lower = clean.toLowerCase();
+    const words = countWords(clean);
+    const paragraphs = clean.split(/\n+/).map((s) => s.trim()).filter(Boolean).length;
+    const sentences = clean.split(/[.!?]+(?:\s|$)/).map((s) => s.trim()).filter(Boolean).length;
+    const avgSentence = sentences ? words / sentences : 0;
+    const wordList = (lower.match(/[a-zà-ÿ'’-]+/g) || []);
+    const unique = new Set(wordList).size;
+    const varietyPct = wordList.length ? Math.round((unique / wordList.length) * 100) : 0;
+    const foundConnectors = CONNECTORS.filter((c) => new RegExp(`\\b${c}\\b`).test(lower));
+    const numbers = (clean.match(/\d[\d,.]*/g) || []).length;
+    const hasConclusion = /(in conclusion|to sum up|to conclude|overall|in summary)/.test(lower);
+
+    const checks = [
+      { ok: words >= minWords, label: "Wortanzahl", detail: `${words} Wörter (Minimum: ${minWords})` },
+      {
+        ok: paragraphs >= (task === 1 ? 2 : 3),
+        label: "Absätze",
+        detail: `${paragraphs} Absatz/Absätze (empfohlen: mindestens ${task === 1 ? 2 : 3}; Absatz = Zeilenumbruch)`,
+      },
+      {
+        ok: foundConnectors.length >= (task === 1 ? 2 : 4),
+        label: "Verbindungswörter",
+        detail: foundConnectors.length
+          ? `${foundConnectors.length} verschiedene: ${foundConnectors.slice(0, 8).join(", ")}`
+          : "keine typischen Verbindungswörter gefunden",
+      },
+      {
+        ok: avgSentence >= 12 && avgSentence <= 28,
+        label: "Satzlänge",
+        detail: `durchschnittlich ${avgSentence.toFixed(1)} Wörter pro Satz (günstig: ca. 12–28)`,
+      },
+      {
+        ok: varietyPct >= 50,
+        label: "Wortvielfalt",
+        detail: `${varietyPct}% verschiedene Wörter (ab ca. 50% gut)`,
+      },
+    ];
+    if (task === 1) {
+      checks.push({ ok: numbers >= 4, label: "Daten genannt", detail: `${numbers} Zahlenangaben im Text (mindestens 4 empfohlen)` });
+    } else {
+      checks.push({ ok: hasConclusion, label: "Schluss", detail: hasConclusion ? "Schlussformulierung gefunden" : "keine Schlussformulierung (z. B. In conclusion) gefunden" });
+    }
+    return { words, paragraphs, sentences, checks };
+  }
+
   /* Countdown-Timer: onTick(remainingSeconds) läuft jede Sekunde, onExpire() bei Ablauf. */
   function createTimer(seconds, onTick, onExpire) {
     let remaining = seconds;
@@ -147,5 +208,7 @@ const IeltsEngine = (() => {
     overallBand,
     formatTime,
     createTimer,
+    countWords,
+    analyzeWriting,
   };
 })();
