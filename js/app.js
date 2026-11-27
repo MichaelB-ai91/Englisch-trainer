@@ -26,6 +26,7 @@ const App = (() => {
     document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
     el(`screen-${name}`).classList.remove("hidden");
     if (name === "home") renderHome();
+    if (name === "vocab") Vocab.render();
     if (name === "stats") renderStats();
     if (name === "difficult") renderDifficult();
     if (name === "manage") renderManage();
@@ -207,6 +208,15 @@ const App = (() => {
     renderQuestion();
   }
 
+  /* "Vokabeln schreiben" aus dem Vokabel-Bereich: genau diese Karten im Tipp-Modus */
+  async function startVocabWriting(cardIds) {
+    await reloadData();
+    const cards = cardIds.map((id) => state.allCards.find((c) => c.id === id)).filter(Boolean);
+    if (!cards.length) return;
+    const questions = Quiz.buildTypingRound(state.allCards, cards.length, () => Quiz.shuffle(cards));
+    startSession(questions, "vocab");
+  }
+
   function renderQuestion() {
     const s = state.session;
     const q = s.questions[s.index];
@@ -228,6 +238,8 @@ const App = (() => {
     el("quiz-feedback").classList.add("hidden");
     el("feedback-correct-answer").classList.add("hidden");
     el("btn-quiz-next").classList.add("hidden");
+    el("btn-feedback-speak").classList.add("hidden");
+    Speech.stop();
 
     // Tipp-Modus: Antwort-Buttons aus, Eingabefeld an
     const typing = q.questionType === "typing";
@@ -255,7 +267,10 @@ const App = (() => {
     const input = el("typing-input");
     if (!input.value.trim()) return;
     s.answered = true;
-    const correct = Quiz.checkTyped(input.value, q.correctText);
+    // Gleiche deutsche Vorgabe kann mehrere englische Wörter haben (z. B. "reparieren") -> alle gelten
+    const card = state.allCards.find((c) => c.id === q.cardId);
+    const accepted = state.allCards.filter((c) => c.de === card.de).map((c) => c.en);
+    const correct = accepted.some((en) => Quiz.checkTyped(input.value, en));
     input.disabled = true;
     input.classList.add(correct ? "correct" : "wrong");
     el("btn-typing-check").classList.add("hidden");
@@ -299,6 +314,14 @@ const App = (() => {
 
     s.answers.push({ card, correct });
 
+    // Im Vokabel-Bereich kommt ein falsch geschriebenes Wort am Ende noch einmal
+    if (!correct && s.source === "vocab" && !q.isRetry) s.questions.push({ ...q, isRetry: true });
+    if (q.questionType === "typing" && Speech.isSupported()) {
+      const speakBtn = el("btn-feedback-speak");
+      speakBtn.onclick = () => Speech.speak(q.correctText);
+      speakBtn.classList.remove("hidden");
+    }
+
     const feedback = el("quiz-feedback");
     const feedbackText = el("feedback-text");
     feedback.classList.remove("hidden");
@@ -330,7 +353,8 @@ const App = (() => {
 
   el("btn-quiz-exit").addEventListener("click", () => {
     if (confirm("Lernrunde wirklich abbrechen?")) {
-      switchScreen("home");
+      Speech.stop();
+      switchScreen(state.session && state.session.source === "vocab" ? "vocab" : "home");
     }
   });
 
@@ -358,15 +382,16 @@ const App = (() => {
     el("result-wrong").textContent = summary.wrong;
     el("result-percent").textContent = `${summary.percent} % richtig`;
     el("result-time").textContent = Stats.formatDuration(timeMs);
-    el("result-words").textContent = summary.total;
+    el("result-words").textContent = new Set(s.answers.map((x) => x.card.id)).size;
     el("result-hard").textContent = difficultNow.length;
     el("result-best").textContent = summary.best ? categoryLabel(summary.best.category) : "–";
     el("result-worst").textContent = summary.worst ? categoryLabel(summary.worst.category) : "–";
 
+    el("btn-result-home").textContent = s.source === "vocab" ? "Zurück zu den Vokabeln" : "Zur Startseite";
     switchScreen("result");
   }
 
-  el("btn-result-home").addEventListener("click", () => switchScreen("home"));
+  el("btn-result-home").addEventListener("click", () => switchScreen(state.session && state.session.source === "vocab" ? "vocab" : "home"));
 
   /* ---------------- Stats screen ---------------- */
   async function renderStats() {
@@ -528,7 +553,7 @@ const App = (() => {
     }
   }
 
-  return { init, switchScreen };
+  return { init, switchScreen, startVocabWriting };
 })();
 
 document.addEventListener("DOMContentLoaded", () => App.init());

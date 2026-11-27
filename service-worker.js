@@ -1,10 +1,11 @@
-const CACHE_NAME = "english-trainer-v6";
+const CACHE_NAME = "english-trainer-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/style.css",
   "./js/app.js",
+  "./js/vocab.js",
   "./js/db.js",
   "./js/seed.js",
   "./js/categories.js",

@@ -58,11 +58,79 @@
 
     <nav class="tabbar">
       <button class="tab-btn active" data-tab="home">🏠<span>Start</span></button>
+      <button class="tab-btn" data-tab="vocab">📚<span>Vokabeln</span></button>
       <button class="tab-btn" data-tab="stats">📈<span>Fortschritt</span></button>
       <button class="tab-btn" data-tab="difficult">🧠<span>Schwierig</span></button>
       <button class="tab-btn" data-tab="manage">⚙️<span>Verwalten</span></button>
       <button class="tab-btn" data-tab="test-home">🎯<span>TEST</span></button>
     </nav>
+  </section>
+
+  <!-- ===== VOKABELN ===== -->
+  <section class="screen hidden" id="screen-vocab" data-screen="vocab">
+    <header class="topbar">
+      <h1 class="brand">📚 Vokabeln</h1>
+    </header>
+    <main class="screen-body">
+      <p class="hint-text">Erst ein Päckchen lernen, dann selbst schreiben.</p>
+      <h2 class="section-title">Kategorie</h2>
+      <select id="vocab-category" class="custom-input" aria-label="Kategorie"></select>
+      <h2 class="section-title">Art</h2>
+      <div class="count-row" id="vocab-type-row">
+        <button class="count-chip selected" data-type="word">Wörter</button>
+        <button class="count-chip" data-type="sentence">Sätze</button>
+        <button class="count-chip" data-type="all">Alles</button>
+      </div>
+      <h2 class="section-title">Wie viele pro Päckchen?</h2>
+      <div class="count-row" id="vocab-size-row">
+        <button class="count-chip" data-size="5">5</button>
+        <button class="count-chip selected" data-size="10">10</button>
+        <button class="count-chip" data-size="20">20</button>
+      </div>
+      <button class="btn-primary" id="btn-vocab-learn">📖 Vokabeln lernen</button>
+      <button class="btn-secondary" id="btn-vocab-write">✍️ Vokabeln schreiben</button>
+      <button class="btn-secondary" id="btn-vocab-add">➕ Eigene Vokabel eintragen</button>
+
+      <h2 class="section-title">Alle Vokabeln · <span id="vocab-count"></span></h2>
+      <input type="search" id="vocab-search" class="custom-input vocab-search" placeholder="Suchen (Englisch oder Deutsch) …" autocomplete="off" />
+      <div id="vocab-list"></div>
+      <button class="btn-secondary hidden" id="btn-vocab-more">Mehr anzeigen</button>
+    </main>
+    <nav class="tabbar">
+      <button class="tab-btn" data-tab="home">🏠<span>Start</span></button>
+      <button class="tab-btn active" data-tab="vocab">📚<span>Vokabeln</span></button>
+      <button class="tab-btn" data-tab="stats">📈<span>Fortschritt</span></button>
+      <button class="tab-btn" data-tab="difficult">🧠<span>Schwierig</span></button>
+      <button class="tab-btn" data-tab="manage">⚙️<span>Verwalten</span></button>
+      <button class="tab-btn" data-tab="test-home">🎯<span>TEST</span></button>
+    </nav>
+  </section>
+
+  <!-- ===== VOKABELN LERNEN (Karteikarten) ===== -->
+  <section class="screen hidden" id="screen-vocab-learn" data-screen="vocab-learn">
+    <header class="quiz-header">
+      <button class="icon-btn" id="btn-flash-exit" aria-label="Beenden">✕</button>
+      <div class="quiz-progress-wrap">
+        <div class="quiz-progress-text" id="flash-progress-text">Wort 1 / 10</div>
+        <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="flash-progress-fill"></div></div>
+      </div>
+    </header>
+    <main class="screen-body">
+      <div class="quiz-category-tag" id="flash-category"></div>
+      <div class="flash-card">
+        <div class="flash-en" id="flash-en"></div>
+        <button class="speak-btn" id="btn-flash-speak" aria-label="Vorlesen">🔊</button>
+        <button class="flash-de" id="flash-de"></button>
+      </div>
+      <button class="btn-secondary" id="btn-flash-hide">Deutsch verdecken (selbst testen)</button>
+    </main>
+    <footer class="quiz-footer">
+      <button class="btn-primary hidden" id="btn-flash-write">✍️ Jetzt diese Wörter schreiben</button>
+      <div class="flash-actions">
+        <button class="btn-secondary" id="btn-flash-prev">← Zurück</button>
+        <button class="btn-secondary" id="btn-flash-next">Weiter →</button>
+      </div>
+    </footer>
   </section>
 
   <!-- ===== QUIZ ===== -->
@@ -95,6 +163,7 @@
       <div class="feedback hidden" id="quiz-feedback">
         <div class="feedback-text" id="feedback-text"></div>
         <div class="feedback-correct hidden" id="feedback-correct-answer"></div>
+        <button class="btn-secondary hidden" id="btn-feedback-speak">🔊 Aussprache anhören</button>
       </div>
     </main>
 
@@ -141,6 +210,7 @@
     </main>
     <nav class="tabbar">
       <button class="tab-btn" data-tab="home">🏠<span>Start</span></button>
+      <button class="tab-btn" data-tab="vocab">📚<span>Vokabeln</span></button>
       <button class="tab-btn active" data-tab="stats">📈<span>Fortschritt</span></button>
       <button class="tab-btn" data-tab="difficult">🧠<span>Schwierig</span></button>
       <button class="tab-btn" data-tab="manage">⚙️<span>Verwalten</span></button>
@@ -160,6 +230,7 @@
     </main>
     <nav class="tabbar">
       <button class="tab-btn" data-tab="home">🏠<span>Start</span></button>
+      <button class="tab-btn" data-tab="vocab">📚<span>Vokabeln</span></button>
       <button class="tab-btn" data-tab="stats">📈<span>Fortschritt</span></button>
       <button class="tab-btn active" data-tab="difficult">🧠<span>Schwierig</span></button>
       <button class="tab-btn" data-tab="manage">⚙️<span>Verwalten</span></button>
@@ -203,6 +274,7 @@
     </main>
     <nav class="tabbar">
       <button class="tab-btn" data-tab="home">🏠<span>Start</span></button>
+      <button class="tab-btn" data-tab="vocab">📚<span>Vokabeln</span></button>
       <button class="tab-btn" data-tab="stats">📈<span>Fortschritt</span></button>
       <button class="tab-btn" data-tab="difficult">🧠<span>Schwierig</span></button>
       <button class="tab-btn active" data-tab="manage">⚙️<span>Verwalten</span></button>
@@ -268,6 +340,7 @@
     </main>
     <nav class="tabbar">
       <button class="tab-btn" data-tab="home">🏠<span>Start</span></button>
+      <button class="tab-btn" data-tab="vocab">📚<span>Vokabeln</span></button>
       <button class="tab-btn" data-tab="stats">📈<span>Fortschritt</span></button>
       <button class="tab-btn" data-tab="difficult">🧠<span>Schwierig</span></button>
       <button class="tab-btn" data-tab="manage">⚙️<span>Verwalten</span></button>
@@ -430,6 +503,7 @@
 <script src="js/ielts/ielts-writing.js"></script>
 <script src="js/ielts/ielts-speaking.js"></script>
 <script src="js/ielts/ielts-app.js"></script>
+<script src="js/vocab.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

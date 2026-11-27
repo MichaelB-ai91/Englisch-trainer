@@ -150,3 +150,13 @@ Beispieltext und die Möglichkeit, den Text zu überarbeiten. Gespeichert wird i
 (`dailyWritingLog`, `dailyWritingLevel`) – dadurch war keine DB-Migration nötig.
 Beim Testen wurde festgestellt, dass einige Beispieltexte ihre eigenen Checks nicht erfüllten
 (zu wenige Sätze/Verbindungswörter); sie wurden angepasst und alle 30 per Skript geprüft.
+
+## Erweiterung: Bereich "Vokabeln"
+**Neue Datei:** `js/vocab.js` - **Geändert:** `index.html`, `js/app.js`, `css/style.css`, `service-worker.js` (Cache v7)
+
+Neuer Tab "Vokabeln": Kategorie, Art (Wörter/Sätze/Alles) und Päckchengröße (5/10/20) wählen.
+"Vokabeln lernen" zeigt Karteikarten mit Aussprache (optional mit verdecktem Deutsch), danach lassen
+sich dieselben Wörter schreiben. Falsch geschriebene Wörter kommen am Ende einmal wieder. Dazu eine
+durchsuchbare Liste aller Vokabeln mit Vorlesen und ein Link zum Eintragen eigener Vokabeln.
+Das Ansehen der Karten zählt nicht in die Statistik, das Schreiben schon. Im Tipp-Modus gelten jetzt
+alle englischen Wörter mit derselben deutschen Vorgabe als richtig, und die Lösung lässt sich anhören.

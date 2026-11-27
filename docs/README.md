@@ -72,3 +72,9 @@ Export/Import als Datei ist als spätere Erweiterung vorgesehen (siehe
 
 Siehe [ARCHITECTURE.md](ARCHITECTURE.md) für den technischen Aufbau und
 [PROGRESS.md](PROGRESS.md) für das Entwicklungsprotokoll.
+
+## Vokabeln lernen und schreiben
+
+Tab **Vokabeln** öffnen, Kategorie, Art und Päckchengröße wählen. Mit "Vokabeln lernen" die Karten
+ansehen und anhören, danach mit "Jetzt diese Wörter schreiben" selbst eintippen. Unten gibt es die
+durchsuchbare Liste aller Vokabeln; über "Eigene Vokabel eintragen" kommen neue Wörter dazu.
